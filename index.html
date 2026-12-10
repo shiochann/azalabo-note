@@ -159,7 +159,7 @@ var DEF={v:2,
   sources:[{id:'s1',name:'楽天',acc:''},{id:'s2',name:'Amazon',acc:''},{id:'s3',name:'MOSH',acc:''},{id:'s4',name:'その他',acc:''}],
   goals:{month:100000,week:23000,day:3300},
   sales:[],entries:{},logo:'',theme:{main:'#C23042',hit:'#E39A2D'},
-  card:{showMonth:true,showAcc:true,showSrc:false,showLogo:true,hideAcc:[]}};
+  card:{showMonth:true,showDay:false,showAcc:true,showSrc:false,showLogo:true,hideAcc:[]}};
 var S=load(), memOnly=false;
 var tab='home', editDate=ymd(new Date()), calMonth=ymd(new Date()).slice(0,7), flash='';
 
@@ -187,7 +187,7 @@ function norm(o){
   });
   if(isImg(o.logo)) d.logo=o.logo;
   if(o.theme){ if(isHex(o.theme.main)) d.theme.main=o.theme.main; if(isHex(o.theme.hit)) d.theme.hit=o.theme.hit; }
-  if(o.card){ ['showMonth','showAcc','showSrc','showLogo'].forEach(function(k){ if(typeof o.card[k]==='boolean') d.card[k]=o.card[k]; });
+  if(o.card){ ['showMonth','showDay','showAcc','showSrc','showLogo'].forEach(function(k){ if(typeof o.card[k]==='boolean') d.card[k]=o.card[k]; });
     if(typeof o.card.showAcc!=='boolean'&&typeof o.card.showName==='boolean') d.card.showAcc=o.card.showName;
     if(Array.isArray(o.card.hideAcc)) d.card.hideAcc=o.card.hideAcc.map(String).filter(function(id){return d.accounts.some(function(a){return a.id===id})}); }
   return d;
@@ -273,26 +273,26 @@ function renderHome(){
   var ym=today.slice(0,7), mr=monthRange(ym), mv=rangeTotal(mr[0],mr[1]);
   var daysLeft=mr[2]-pd(today).getDate()+(S.entries[today]?0:1);
   var need=S.goals.month-mv, perDay=daysLeft>0&&need>0?Math.ceil(need/daysLeft):0, multi=S.accounts.length>1;
+  var mg=S.goals.month, done=mg>0&&mv>=mg;
   var h='<div class="card hero"><div class="htop"><div class="avs">';
   S.accounts.slice(0,5).forEach(function(a,i){h+=avHtml(a,i)});
-  h+='</div><h2>今日 '+jdate(today)+'</h2>'+(sale?'<span class="badge sale">'+esc(sale.name||'セール')+'中</span>':'')+'</div>'
-    +'<div class="small" style="color:inherit;opacity:.85">'+(multi?'今日の日給（全アカウントの合計）':'今日の日給')+'</div>'
-    +'<div class="big num">'+yen(tv)+'</div><div class="of num">今日の目標 '+yen(tg)+'（'+pct(tv,tg)+'%）</div>'
-    +'<div class="bar"><i style="width:'+Math.min(100,tg>0?tv/tg*100:0).toFixed(1)+'%"></i></div>'
-    +'<div class="left num">'+(tv>=tg?'🎉 今日の目標達成！ +'+yen(tv-tg):'あと '+yen(tg-tv))+'</div>';
+  h+='</div><h2>'+(+ym.slice(5))+'月の収益</h2>'+(sale?'<span class="badge sale">'+esc(sale.name||'セール')+'中</span>':'')+'</div>'
+    +'<div class="small" style="color:inherit;opacity:.85">'+(mg>0?(done?'今月の目標を達成':'今月の目標まで'):'今月の収益')+(multi?'（全アカウントの合計）':'')+'</div>'
+    +'<div class="big num">'+(mg>0?(done?'🎉 +'+yen(mv-mg):'あと '+yen(need)):yen(mv))+'</div>'
+    +(mg>0?'<div class="of num">いま '+yen(mv)+' ／ 目標 '+yen(mg)+'（'+pct(mv,mg)+'%）</div>'
+      +'<div class="bar"><i style="width:'+Math.min(100,mv/mg*100).toFixed(1)+'%"></i></div>'
+      +(done?'':'<div class="left num">残り'+daysLeft+'日・1日あたり '+yen(perDay)+'</div>')
+      :'<div class="of">「設定」で月の目標を入れると、あといくらかが出ます。</div>');
   if(multi){ h+='<div class="accs">'; var used=0;
-    S.accounts.forEach(function(a,i){var v=accTotal(today,a.id); used+=v; h+='<span class="num">'+avHtml(a,i,'sm')+esc(accName(a,i))+' '+yen(v)+'</span>'});
-    if(tv-used>0) h+='<span class="num" style="padding-left:12px">そのほか '+yen(tv-used)+'</span>';
+    S.accounts.forEach(function(a,i){var v=0; for(var d=1;d<=mr[2];d++) v+=accTotal(ym+'-'+p2(d),a.id); used+=v; h+='<span class="num">'+avHtml(a,i,'sm')+esc(accName(a,i))+' '+yen(v)+'</span>'});
+    if(mv-used>0) h+='<span class="num" style="padding-left:12px">そのほか '+yen(mv-used)+'</span>';
     h+='</div>'; }
   h+='</div>';
   h+='<div class="two">'
+    +'<div class="card"><h2>今日</h2><div class="mid num">'+yen(tv)+'</div><div class="small num">目標 '+yen(tg)+'</div>'+barHtml(tv,tg)+restHtml(tv,tg)+'</div>'
     +'<div class="card"><h2>今週</h2><div class="mid num">'+yen(wv)+'</div><div class="small num">目標 '+yen(S.goals.week)+'</div>'+barHtml(wv,S.goals.week)+restHtml(wv,S.goals.week)+'</div>'
-    +'<div class="card"><h2>今月</h2><div class="mid num">'+yen(mv)+'</div><div class="small num">目標 '+yen(S.goals.month)+'</div>'+barHtml(mv,S.goals.month)+restHtml(mv,S.goals.month)+'</div>'
     +'</div>';
-  h+='<div class="chips">'
-    +'<span class="chip">連続記録 <b class="num">'+streak(today)+'日</b></span>'
-    +(need>0?'<span class="chip">月目標まで 残り'+daysLeft+'日・1日 <b class="num">'+yen(perDay)+'</b></span>':'<span class="chip">今月の目標は達成ずみ 🎉</span>')
-    +'</div>';
+  h+='<div class="chips"><span class="chip">連続記録 <b class="num">'+streak(today)+'日</b></span></div>';
   // input
   var e=S.entries[editDate]||{amounts:{},memo:''};
   h+='<div class="card"><h2>収益を記録する</h2><label for="f-date">日付</label><input type="date" id="f-date" value="'+editDate+'">';
@@ -376,17 +376,17 @@ function renderCard(){
   if(!cardDate) cardDate=ymd(new Date());
   var h='<div class="card"><h2>成果報告カード（横長）</h2><canvas id="cv" width="1600" height="900" role="img" aria-label="成果報告カードの画像"></canvas>'
     +'<div class="row" style="margin-top:14px"><button class="btn" id="k-save">画像を保存</button><button class="btn ghost" id="k-copy">文章でコピー</button></div><div class="msg" id="k-msg"></div></div>'
-    +'<div class="card"><h2>カードにのせる内容</h2><label for="k-date">どの日のカードにするか</label><input type="date" id="k-date" value="'+cardDate+'">'
+    +'<div class="card"><h2>カードにのせる内容</h2><label for="k-date">どの日までのカードにするか</label><input type="date" id="k-date" value="'+cardDate+'">'
     +'<label class="check"><input type="checkbox" id="k-acc"'+(S.card.showAcc?' checked':'')+'>自分のアカウント（アイコンと名前）</label>'
     +(S.card.showAcc&&S.accounts.length>1?'<div class="sub" role="group" aria-label="カードに出すアカウント"><div class="small">カードに出すアカウントを選ぶ</div>'+S.accounts.map(function(a,i){return '<label class="check"><input type="checkbox" data-ka="'+esc(a.id)+'"'+(S.card.hideAcc.indexOf(a.id)<0?' checked':'')+'>'+avHtml(a,i,'sm')+esc(accName(a,i))+'</label>'}).join('')+'</div>':'')
     +'<label class="check"><input type="checkbox" id="k-logo"'+(S.card.showLogo?' checked':'')+'>あざラボ＋のロゴ</label>'
-    +'<label class="check"><input type="checkbox" id="k-src"'+(S.card.showSrc?' checked':'')+'>内訳（媒体ごとの金額）</label>'
-    +'<label class="check"><input type="checkbox" id="k-month"'+(S.card.showMonth?' checked':'')+'>今月の累計</label>'
+    +'<label class="check"><input type="checkbox" id="k-src"'+(S.card.showSrc?' checked':'')+'>内訳（媒体ごとの今月の金額）</label>'
+    +'<label class="check"><input type="checkbox" id="k-month"'+(S.card.showDay?' checked':'')+'>この日の収益</label>'
     +'<p class="hint">横長（16:9）の画像で保存されます。Threads などの投稿や、成果報告の部屋にそのまま貼れます。</p></div>';
   $('t-card').innerHTML=h;
   drawCard();
   $('k-date').onchange=function(){ if(isYmd(this.value)){cardDate=this.value; drawCard();} };
-  [['k-month','showMonth'],['k-src','showSrc'],['k-logo','showLogo']].forEach(function(p){$(p[0]).onchange=function(){S.card[p[1]]=this.checked; save(); drawCard();}});
+  [['k-month','showDay'],['k-src','showSrc'],['k-logo','showLogo']].forEach(function(p){$(p[0]).onchange=function(){S.card[p[1]]=this.checked; save(); drawCard();}});
   $('k-acc').onchange=function(){S.card.showAcc=this.checked; save(); var y=window.scrollY; renderCard(); window.scrollTo(0,y);};
   $('t-card').querySelectorAll('[data-ka]').forEach(function(i){i.onchange=function(){var id=i.getAttribute('data-ka'), h=S.card.hideAcc.filter(function(x){return x!==id}); if(!i.checked) h.push(id); S.card.hideAcc=h; save(); drawCard();}});
   $('k-save').onclick=saveCard;
@@ -401,11 +401,14 @@ function cardData(){
   var s=cardDate, v=dayTotal(s), g=dayGoal(s), mr=monthRange(s.slice(0,7));
   return {s:s,v:v,g:g,sale:saleOn(s),mv:rangeTotal(mr[0],s),mg:S.goals.month};
 }
-function srcParts(s){var e=S.entries[s], parts=[]; if(e) S.sources.forEach(function(x){ if(e.amounts[x.id]) parts.push(x.name+' '+yen(e.amounts[x.id])); }); return parts}
+function srcParts(s){var parts=[], mr=monthRange(s.slice(0,7)), sum={};
+  for(var d=1;d<=mr[2];d++){ var k=s.slice(0,8)+p2(d); if(k>s) break; var e=S.entries[k]; if(e) for(var id in e.amounts) sum[id]=(sum[id]||0)+e.amounts[id]; }
+  S.sources.forEach(function(x){ if(sum[x.id]) parts.push(x.name+' '+yen(sum[x.id])); }); return parts}
 function cardText(){
-  var c=cardData(), t='【成果報告】'+jdate(c.s)+'\n今日の日給：'+yen(c.v)+'\n日目標：'+yen(c.g)+'（'+pct(c.v,c.g)+'%'+(c.v>=c.g?'・達成！':'')+'）';
+  var c=cardData(), mo=(pd(c.s).getMonth()+1)+'月', t='【成果報告】'+jdate(c.s)+'\n'+mo+'の収益：'+yen(c.mv);
+  if(c.mg>0) t+='\n月目標：'+yen(c.mg)+'（'+pct(c.mv,c.mg)+'%・'+(c.mv>=c.mg?'達成！':'あと '+yen(c.mg-c.mv))+'）';
   if(S.card.showSrc) srcParts(c.s).forEach(function(p){t+='\n・'+p.replace(' ','：')});
-  if(S.card.showMonth) t+='\n今月の累計：'+yen(c.mv)+'（月目標 '+yen(c.mg)+' の'+pct(c.mv,c.mg)+'%）';
+  if(S.card.showDay) t+='\nこの日の収益：'+yen(c.v);
   return t;
 }
 var FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif';
@@ -419,7 +422,7 @@ function gridDeco(x,X,Y,W,H,n,m,color){
   x.restore();
 }
 function drawCard(){
-  var cv=$('cv'); if(!cv) return; var x=cv.getContext('2d'), W=1600, H=900, c=cardData(), done=c.v>=c.g&&c.g>0, t=T();
+  var cv=$('cv'); if(!cv) return; var x=cv.getContext('2d'), W=1600, H=900, c=cardData(), done=c.mg>0&&c.mv>=c.mg, t=T();
   var INK='#4A4541', SUB='#7A736D', RF='"Hiragino Maru Gothic ProN","Zen Maru Gothic","Kosugi Maru",'+FONT;
   function F(w,s){return w+' '+s+'px '+RF}
   function B(tx,px,py,lw){x.save(); x.lineWidth=lw; x.lineJoin='round'; x.strokeStyle=x.fillStyle; x.strokeText(tx,px,py); x.restore(); x.fillText(tx,px,py);} // 丸ゴシックは細いので、ふちを足して太く見せる
@@ -456,19 +459,21 @@ function drawCard(){
     x.textAlign='left'; x.fillStyle=SUB; x.font=F(500,36); x.fillText(dt,sx,y+40);
     if(sn){ x.fillStyle='#FFFDF8'; rr(x,sx+dw+gap,y+2,pw,50,25); x.fill(); x.fillStyle=INK; x.font=F(700,28); x.fillText(sn,sx+dw+gap+24,y+37); }
   }]);
-  blocks.push([58,function(y){ x.textAlign='center'; x.fillStyle=INK; x.font=F(700,42); B(multi?'今日の日給（合計）':'今日の日給',W/2,y+48,2.2); }]);
-  blocks.push([172,function(y){ x.textAlign='center'; x.fillStyle=INK; var sz=176, s=yen(c.v); do{ x.font=F(800,sz); if(x.measureText(s).width<=1100) break; sz-=4; }while(sz>40); B(s,W/2,y+154,7); }]);
-  blocks.push([70,function(y){ var bw=880,bx=(W-bw)/2,bh=28,p=Math.min(1,c.g>0?c.v/c.g:0);
+  blocks.push([58,function(y){ x.textAlign='center'; x.fillStyle=INK; x.font=F(700,42); B((pd(c.s).getMonth()+1)+'月の収益'+(multi?'（合計）':''),W/2,y+48,2.2); }]);
+  blocks.push([172,function(y){ x.textAlign='center'; x.fillStyle=INK; var sz=176, s=yen(c.mv); do{ x.font=F(800,sz); if(x.measureText(s).width<=1100) break; sz-=4; }while(sz>40); B(s,W/2,y+154,7); }]);
+  if(c.mg>0){
+  blocks.push([70,function(y){ var bw=880,bx=(W-bw)/2,bh=28,p=Math.min(1,c.mv/c.mg);
     x.fillStyle='#FFFDF8'; rr(x,bx,y+26,bw,bh,14); x.fill();
     if(p>0){ x.fillStyle=done?t.hit:t.main; rr(x,bx,y+26,Math.max(bh,bw*p),bh,14); x.fill(); } }]);
   blocks.push([60,function(y){
-    var a='日目標 '+yen(c.g)+'　達成率 '+pct(c.v,c.g)+'%　', b=done?'🎉 目標達成！ +'+yen(c.v-c.g):'目標まで あと '+yen(c.g-c.v);
+    var a='月目標 '+yen(c.mg)+'　達成率 '+pct(c.mv,c.mg)+'%　', b=done?'🎉 目標達成！ +'+yen(c.mv-c.mg):'目標まで あと '+yen(c.mg-c.mv);
     x.font=F(600,38); var aw=x.measureText(a).width; x.font=F(800,40); var bw2=x.measureText(b).width, sx=(W-aw-bw2)/2;
     x.textAlign='left'; x.fillStyle=INK; x.font=F(600,38); B(a,sx,y+46,1.4);
     x.fillStyle=done?t.hitInk:t.ink; x.font=F(800,40); B(b,sx+aw,y+46,2); }]);
+  }
   if(parts.length) blocks.push([56,function(y){ var line=parts.join('　/　'), sz=34; x.textAlign='center'; x.fillStyle=SUB; do{ x.font=F(500,sz); if(x.measureText(line).width<=1240) break; sz-=2; }while(sz>18); x.fillText(line,W/2,y+42); }]);
-  if(S.card.showMonth) blocks.push([96,function(y){
-    var m=(pd(c.s).getMonth()+1)+'月の累計 '+yen(c.mv)+'（月目標の'+pct(c.mv,c.mg)+'%）';
+  if(S.card.showDay) blocks.push([96,function(y){
+    var m='この日の収益 '+yen(c.v);
     x.font=F(700,36); var w=x.measureText(m).width+96; x.fillStyle='#FFFDF8'; rr(x,(W-w)/2,y+20,w,72,36); x.fill();
     x.textAlign='center'; x.fillStyle=INK; B(m,W/2,y+69,1.6); }]);
   var total=blocks.reduce(function(s,b){return s+b[0]},0), y=top+Math.max(0,(bottom-top-total)/2), endY=y+total;
