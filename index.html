@@ -274,6 +274,7 @@ function renderHome(){
   var daysLeft=mr[2]-pd(today).getDate()+(S.entries[today]?0:1);
   var need=S.goals.month-mv, perDay=daysLeft>0&&need>0?Math.ceil(need/daysLeft):0, multi=S.accounts.length>1;
   var mg=S.goals.month, done=mg>0&&mv>=mg;
+  var yd=addDays(today,-1), yv=dayTotal(yd), yg=dayGoal(yd);
   var h='<div class="card hero"><div class="htop"><div class="avs">';
   S.accounts.slice(0,5).forEach(function(a,i){h+=avHtml(a,i)});
   h+='</div><h2>'+(+ym.slice(5))+'月の収益</h2>'+(sale?'<span class="badge sale">'+esc(sale.name||'セール')+'中</span>':'')+'</div>'
@@ -289,7 +290,7 @@ function renderHome(){
     h+='</div>'; }
   h+='</div>';
   h+='<div class="two">'
-    +'<div class="card"><h2>今日</h2><div class="mid num">'+yen(tv)+'</div><div class="small num">目標 '+yen(tg)+'</div>'+barHtml(tv,tg)+restHtml(tv,tg)+'</div>'
+    +'<div class="card"><h2>昨日</h2><div class="mid num">'+yen(yv)+'</div><div class="small num">目標 '+yen(yg)+'</div>'+barHtml(yv,yg)+restHtml(yv,yg)+'</div>'
     +'<div class="card"><h2>今週</h2><div class="mid num">'+yen(wv)+'</div><div class="small num">目標 '+yen(S.goals.week)+'</div>'+barHtml(wv,S.goals.week)+restHtml(wv,S.goals.week)+'</div>'
     +'</div>';
   h+='<div class="chips"><span class="chip">連続記録 <b class="num">'+streak(today)+'日</b></span></div>';
